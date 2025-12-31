@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { v2 as cloudinary } from "cloudinary";
 import { auth } from "@clerk/nextjs/server";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../../generated/prisma/client";
+import { PrismaClient } from "@prisma/client";
 
 const connectionString = `${process.env.DATABASE_URL}`;
 
+// Initialize Prisma with the PG adapter
 const adapter = new PrismaPg({ connectionString });
 const prisma = new PrismaClient({ adapter });
 
@@ -13,7 +14,7 @@ const prisma = new PrismaClient({ adapter });
 cloudinary.config({
   cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
   api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET, // Click 'View Credentials' below to copy your API secret
+  api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
 interface CloudinaryUploadResult {
@@ -41,6 +42,7 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       );
     }
+
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
     const tittle = formData.get("tittle") as string;
@@ -70,23 +72,27 @@ export async function POST(request: NextRequest) {
         uploadStream.end(buffer);
       }
     );
+
+    // Create the video entry in the database
     const video = await prisma.video.create({
-        data: {
-            tittle: tittle || "Untitled",
-            description: description || "",
-            publicId: result.public_id,
-            originalSize: originalSize || "0",
-            compresedSize: String(result.bytes),
-            duration: result.duration ? result.duration.toString() : "0",
-        },
-        
+      data: {
+        tittle: tittle || "Untitled",
+        description: description || "",
+        publicId: result.public_id,
+        originalSize: originalSize || "0",
+        compresedSize: String(result.bytes), // Schema expects String
+        duration: result.duration || 0,      // Schema expects Float (Number)
+      },
     });
+
     return NextResponse.json(video, { status: 200 });
   } catch (error) {
     console.log("Upload video failed", error);
-    return NextResponse.json({ error: "Upload video failed" }, { status: 500 });
-  }
-  finally{
+    return NextResponse.json(
+      { error: "Upload video failed" },
+      { status: 500 }
+    );
+  } finally {
     await prisma.$disconnect();
   }
 }

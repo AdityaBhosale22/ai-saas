@@ -1,10 +1,13 @@
+"use client";
 import React, { useState, useEffect, useCallback } from "react";
 import { getCldImageUrl, getCldVideoUrl } from "next-cloudinary";
 import { Download, Clock, FileUp, FileDown } from "lucide-react";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import { filesize } from "filesize";
-import { Video } from "@/app/generated/prisma/browser";
+import { Video } from "@prisma/client";
+
+dayjs.extend(relativeTime);
 
 interface VideoCardProps {
   video: Video;
