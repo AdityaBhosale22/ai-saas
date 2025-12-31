@@ -37,7 +37,7 @@ export default function SocialShare() {
     formData.append("file", file);
 
     try {
-      const response = await fetch("/api/upload", {
+      const response = await fetch("/api/image-upload", {
         method: "POST",
         body: formData,
       });
@@ -45,7 +45,7 @@ export default function SocialShare() {
         throw new Error("Failed To Upload Image");
       }
       const data = await response.json();
-      setUploadedImage(data.url);
+      setUploadedImage(data.publicId);
     } catch (error) {
       console.log(error);
       alert("Error uploading image");
@@ -64,7 +64,7 @@ export default function SocialShare() {
         const a = document.createElement("a");
         a.style.display = "none";
         a.href = url;
-        a.download = `social-image.${blob.type.split("/")[1]}`;
+        a.download = `social-image-${selectedFormat.replace(/\s+/g, "-").toLowerCase()}.jpg`;
         document.body.appendChild(a);
         a.click();
         window.URL.revokeObjectURL(url);
