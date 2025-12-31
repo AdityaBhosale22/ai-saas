@@ -1,26 +1,31 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
 
-function VideoUpload() {
+export default function VideoUpload() {
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [isUploading, setIsUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const router = useRouter();
-  //max file size of 60 mb
-
+  
+  // Max file size of 70 MB
   const MAX_FILE_SIZE = 70 * 1024 * 1024;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file) return;
+    setError(null);
+
+    if (!file) {
+      setError("Please select a video file.");
+      return;
+    }
 
     if (file.size > MAX_FILE_SIZE) {
-      //TODO: add notification
-      alert("File size too large");
+      setError("File size too large. Please upload a video under 70MB.");
       return;
     }
 
@@ -33,68 +38,124 @@ function VideoUpload() {
 
     try {
       const response = await axios.post("/api/video-upload", formData);
-      // check for 200 response
+      
       if (response.status !== 200) {
         throw new Error("Failed to upload video");
       }
+      
+      // Navigate back to home on success
       router.push("/");
     } catch (error) {
-      console.log(error);
-      // notification for failure
-      alert("Failed to upload video");
+      console.error(error);
+      setError("Failed to upload video. Please try again.");
     } finally {
       setIsUploading(false);
     }
   };
 
   return (
-    <div className="container mx-auto p-4">
-      <h1 className="text-2xl font-bold mb-4">Upload Video</h1>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="label">
-            <span className="label-text">Title</span>
-          </label>
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="input input-bordered w-full"
-            required
-          />
+    <div className="min-h-screen bg-base-200 py-10 px-4 flex items-center justify-center">
+      <div className="w-full max-w-2xl">
+        
+        {/* Header Section */}
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-extrabold text-base-content tracking-tight">
+            Upload Video
+          </h1>
+          <p className="text-base-content/60 mt-2">
+            Share your content with the world. Max 70MB.
+          </p>
         </div>
-        <div>
-          <label className="label">
-            <span className="label-text">Description</span>
-          </label>
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="textarea textarea-bordered w-full"
-          />
+
+        {/* Card Container */}
+        <div className="card bg-base-100 shadow-xl border border-base-200">
+          <div className="card-body p-8 space-y-6">
+            
+            {/* Error Banner */}
+            {error && (
+              <div role="alert" className="alert alert-error text-sm py-2 rounded-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                <span>{error}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-6">
+              
+              {/* Title Input */}
+              <div className="form-control">
+                <label className="label">
+                  <span className="label-text font-medium">Title</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="Enter a catchy title"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="input input-bordered w-full focus:input-primary transition-all"
+                  required
+                  disabled={isUploading}
+                />
+              </div>
+
+              {/* Description Input */}
+              <div className="form-control">
+                <label className="label">
+                  <span className="label-text font-medium">Description</span>
+                </label>
+                <textarea
+                  placeholder="What is this video about?"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="textarea textarea-bordered h-32 focus:textarea-primary transition-all resize-none"
+                  disabled={isUploading}
+                />
+              </div>
+
+              {/* File Input */}
+              <div className="form-control">
+                <label className="label">
+                  <span className="label-text font-medium">Video File</span>
+                  <span className="label-text-alt text-base-content/50">MP4, WebM, Ogg</span>
+                </label>
+                <input
+                  type="file"
+                  accept="video/*"
+                  onChange={(e) => setFile(e.target.files?.[0] || null)}
+                  className="file-input file-input-bordered file-input-primary w-full"
+                  required
+                  disabled={isUploading}
+                />
+              </div>
+
+              {/* Submit Button */}
+              <button
+                type="submit"
+                className="btn btn-primary w-full text-lg mt-4"
+                disabled={isUploading}
+              >
+                {isUploading ? (
+                  <>
+                    <span className="loading loading-spinner"></span>
+                    Uploading...
+                  </>
+                ) : (
+                  <>
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6 mr-2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                    </svg>
+                    Upload Video
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
         </div>
-        <div>
-          <label className="label">
-            <span className="label-text">Video File</span>
-          </label>
-          <input
-            type="file"
-            accept="video/*"
-            onChange={(e) => setFile(e.target.files?.[0] || null)}
-            className="file-input file-input-bordered w-full"
-            required
-          />
-        </div>
-        <button
-          type="submit"
-          className="btn btn-primary"
-          disabled={isUploading}
-        >
-          {isUploading ? "Uploading..." : "Upload Video"}
-        </button>
-      </form>
+        
+        {/* Footer Helper */}
+        <p className="text-center text-xs text-base-content/40 mt-6">
+          By uploading, you agree to our Terms of Service.
+        </p>
+      </div>
     </div>
   );
 }
-
-export default VideoUpload;

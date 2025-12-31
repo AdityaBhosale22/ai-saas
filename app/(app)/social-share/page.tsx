@@ -1,4 +1,5 @@
 "use client";
+
 import React, { useState, useEffect, useRef } from "react";
 import { CldImage } from "next-cloudinary";
 
@@ -14,9 +15,7 @@ type SocialFormat = keyof typeof socialFormats;
 
 export default function SocialShare() {
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
-  const [selectedFormat, setSelectedFormat] = useState<SocialFormat>(
-    "Instagram Square (1:1)"
-  );
+  const [selectedFormat, setSelectedFormat] = useState<SocialFormat>("Instagram Square (1:1)");
   const [isUploading, setIsUploading] = useState(false);
   const [isTransforming, setIsTransforming] = useState(false);
   const imageRef = useRef<HTMLImageElement | null>(null);
@@ -24,8 +23,6 @@ export default function SocialShare() {
   useEffect(() => {
     if (uploadedImage) {
       setIsTransforming(true);
-    } else {
-      setIsTransforming(false);
     }
   }, [uploadedImage, selectedFormat]);
 
@@ -41,13 +38,12 @@ export default function SocialShare() {
         method: "POST",
         body: formData,
       });
-      if (!response.ok) {
-        throw new Error("Failed To Upload Image");
-      }
+
+      if (!response.ok) throw new Error("Failed to upload image");
       const data = await response.json();
       setUploadedImage(data.publicId);
     } catch (error) {
-      console.log(error);
+      console.error(error);
       alert("Error uploading image");
     } finally {
       setIsUploading(false);
@@ -74,80 +70,125 @@ export default function SocialShare() {
   };
 
   return (
-    <div className="container mx-auto p-4 max-w-4xl">
-      <h1 className="text-3xl font-bold mb-6 text-center">
-        Social Media Image Creator
-      </h1>
+    <div className="min-h-screen bg-base-200 py-10 px-4">
+      <div className="container mx-auto max-w-6xl">
+        
+        {/* Header */}
+        <div className="mb-10 text-center md:text-left">
+          <h1 className="text-4xl font-extrabold text-base-content tracking-tight">Social Media Resizer</h1>
+          <p className="text-base-content/60 mt-2">Auto-crop and format your images for any platform.</p>
+        </div>
 
-      <div className="card">
-        <div className="card-body">
-          <h2 className="card-title mb-4">Upload an Image</h2>
-          <div className="form-control">
-            <label className="label">
-              <span className="label-text">Choose an image file</span>
-            </label>
-            <input
-              type="file"
-              onChange={handleFileUpload}
-              className="file-input file-input-bordered file-input-primary w-full"
-            />
-          </div>
-
-          {isUploading && (
-            <div className="mt-4">
-              <progress className="progress progress-primary w-full"></progress>
-            </div>
-          )}
-
-          {uploadedImage && (
-            <div className="mt-6">
-              <h2 className="card-title mb-4">Select Social Media Format</h2>
-              <div className="form-control">
-                <select
-                  className="select select-bordered w-full"
-                  value={selectedFormat}
-                  onChange={(e) =>
-                    setSelectedFormat(e.target.value as SocialFormat)
-                  }
-                >
-                  {Object.keys(socialFormats).map((format) => (
-                    <option key={format} value={format}>
-                      {format}
-                    </option>
-                  ))}
-                </select>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          
+          {/* LEFT COLUMN: Configuration */}
+          <div className="lg:col-span-1 space-y-6">
+            
+            {/* Step 1: Upload */}
+            <div className="card bg-base-100 shadow-xl border border-base-200">
+              <div className="card-body p-6">
+                <h2 className="card-title text-lg mb-4">1. Upload Image</h2>
+                <div className="form-control w-full">
+                  <label className="label cursor-pointer flex-col items-center justify-center border-2 border-dashed border-base-300 rounded-xl p-8 hover:bg-base-200 transition-colors gap-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-8 h-8 text-base-content/50">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                    </svg>
+                    <span className="text-sm font-medium text-base-content/70">Click to upload</span>
+                    <input
+                      type="file"
+                      onChange={handleFileUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+                {isUploading && <progress className="progress progress-primary w-full mt-4"></progress>}
               </div>
+            </div>
 
-              <div className="mt-6 relative">
-                <h3 className="text-lg font-semibold mb-2">Preview:</h3>
-                <div className="flex justify-center">
-                  {isTransforming && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-base-100 bg-opacity-50 z-10">
-                      <span className="loading loading-spinner loading-lg"></span>
-                    </div>
-                  )}
-                  <CldImage
-                    width={socialFormats[selectedFormat].width}
-                    height={socialFormats[selectedFormat].height}
-                    src={uploadedImage}
-                    sizes="100vw"
-                    alt="transformed image"
-                    crop="fill"
-                    aspectRatio={socialFormats[selectedFormat].aspectRatio}
-                    gravity="auto"
-                    ref={imageRef}
-                    onLoad={() => setIsTransforming(false)}
-                  />
+            {/* Step 2: Format Selection */}
+            {uploadedImage && (
+              <div className="card bg-base-100 shadow-xl border border-base-200 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                <div className="card-body p-6">
+                  <h2 className="card-title text-lg mb-4">2. Select Format</h2>
+                  <div className="grid grid-cols-1 gap-3">
+                    {Object.keys(socialFormats).map((format) => (
+                      <button
+                        key={format}
+                        onClick={() => setSelectedFormat(format as SocialFormat)}
+                        className={`btn justify-start h-auto py-3 px-4 ${
+                          selectedFormat === format
+                            ? "btn-primary"
+                            : "btn-ghost border-base-300 bg-base-100"
+                        }`}
+                      >
+                        <span className="text-left w-full flex justify-between items-center">
+                          <span>{format}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
+            )}
+          </div>
 
-              <div className="card-actions justify-end mt-6">
-                <button className="btn btn-primary" onClick={handleDownload}>
-                  Download for {selectedFormat}
-                </button>
+          {/* RIGHT COLUMN: Preview & Download */}
+          <div className="lg:col-span-2">
+            <div className="card bg-base-100 shadow-2xl border border-base-200 h-full min-h-[500px]">
+              <div className="card-body p-0 relative">
+                
+                {/* Header for Preview Card */}
+                <div className="absolute top-4 right-4 z-20">
+                  {uploadedImage && (
+                    <button 
+                      className="btn btn-primary shadow-lg" 
+                      onClick={handleDownload}
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 mr-2">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                      </svg>
+                      Download
+                    </button>
+                  )}
+                </div>
+
+                {/* Canvas Area */}
+                <div className="w-full h-full min-h-[500px] flex items-center justify-center bg-[url('https://res.cloudinary.com/demo/image/upload/v1676643665/transparent-bg_c_crop_h_100_w_100.png')] rounded-xl overflow-hidden relative">
+                  
+                  {!uploadedImage ? (
+                     <div className="text-center p-10 bg-base-100/80 backdrop-blur-sm rounded-xl border border-base-200 shadow-sm">
+                     <p className="text-base-content/50 font-medium">Select an image to preview</p>
+                   </div>
+                  ) : (
+                    <div className="relative p-8">
+                       {/* Loading Overlay */}
+                      {isTransforming && (
+                        <div className="absolute inset-0 z-10 flex items-center justify-center bg-base-100/50 backdrop-blur-[2px] rounded-lg">
+                           <span className="loading loading-spinner loading-lg text-primary"></span>
+                        </div>
+                      )}
+                      
+                      {/* Image */}
+                      <CldImage
+                        width={socialFormats[selectedFormat].width}
+                        height={socialFormats[selectedFormat].height}
+                        src={uploadedImage}
+                        sizes="100vw"
+                        alt="transformed image"
+                        crop="fill"
+                        aspectRatio={socialFormats[selectedFormat].aspectRatio}
+                        gravity="auto"
+                        ref={imageRef}
+                        onLoad={() => setIsTransforming(false)}
+                        className="rounded-md shadow-2xl border border-base-content/10 max-h-[600px] w-auto"
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-          )}
+          </div>
+
         </div>
       </div>
     </div>
