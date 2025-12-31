@@ -25,9 +25,9 @@ export default clerkMiddleware(async (auth, req) => {
     if (!isPublicApiRoute(req) && !isPublicRoute(req)) {
       return NextResponse.redirect(new URL("/sign-in", req.url));
     }
-    if (isApiRequest && isPublicApiRoute(req)) {
-      return NextResponse.redirect(new URL("/sign-in", req.url));
-    }
+    // if (isApiRequest && isPublicApiRoute(req)) {
+    //   return NextResponse.redirect(new URL("/sign-in", req.url));
+    // }
   }
   return NextResponse.next({});
 });
